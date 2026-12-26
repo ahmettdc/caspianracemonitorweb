@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { isTauri } from "./tauriEnv";
-import { APP_VERSION, SEEN_VER_KEY } from "./constants";
+import { APP_VERSION } from "./constants";
+import { shouldAutoOpenUpdate } from "./updateGate";
 
 /* ============================================================
    useUpdater — güncelleme penceresinin (UpdateModal) durum/faz makinesi.
-   İki kaynak, tek modal:
-     • Web  — çalışan bundle yeni sürüme geçmiş (APP_VERSION, SEEN_VER_KEY'den
-              farklı). "Şimdi güncelle" = sayfayı yenile. İndirme fazı yoktur.
-     • Tauri— @tauri-apps/plugin-updater ile gerçek indirme; idle→downloading→ready,
-              yüzde canlı, "Yeniden başlat" = relaunch.
+   YALNIZ MASAÜSTÜ (Tauri): @tauri-apps/plugin-updater ile gerçek indirme;
+   idle→downloading→ready, yüzde canlı, "Yeniden başlat" = relaunch.
+   Web'de pencere AÇILMAZ (v2.5.4) — tarayıcı zaten en yeni bundle'ı çalıştırır;
+   eskiden "bu sürümü ilk kez görüyorum" diye açılıp sayfayı aynı sürüme
+   yeniliyordu. Gerekçe: updateGate.js.
    Faz: idle → downloading → ready. Dil modalde seçilmez (lang App'ten gelir).
    "Sonra" bu sürümü `dismissed` işaretler; aynı sürüm bir daha OTOMATİK açılmaz.
    Zorunlu mod: Tauri güncelleme notu "critical" içeriyorsa "Sonra" gizlenir,
@@ -32,20 +33,10 @@ export function useUpdater() {
   const autoRestartRef = useRef(true);
   autoRestartRef.current = autoRestart;
 
-  /* Açılışta bir kez: Tauri'de gerçek denetim, web'de sürüm farkı. */
+  /* Açılışta bir kez: yalnız Tauri'de gerçek denetim (web'de güncellenecek şey yok). */
   useEffect(() => {
     let cancelled = false;
-
-    if (!isTauri) {
-      const seen = readLS(SEEN_VER_KEY);
-      const dismissed = readLS(DISMISS_KEY);
-      if (seen !== APP_VERSION && dismissed !== APP_VERSION) {
-        setSource("web");
-        setMeta({ oldVersion: seen || "", newVersion: APP_VERSION, size: "" });
-        setOpen(true);
-      }
-      return undefined;
-    }
+    if (!isTauri) return undefined;
 
     import("@tauri-apps/plugin-updater").then(({ check }) => check())
       .then((u) => {
@@ -56,7 +47,7 @@ export function useUpdater() {
         setSource("tauri");
         setForced(critical);
         setMeta({ oldVersion: APP_VERSION, newVersion: ver, size: "" });
-        if (critical || readLS(DISMISS_KEY) !== ver) setOpen(true);
+        if (shouldAutoOpenUpdate({ tauri: true, newVersion: ver, dismissed: readLS(DISMISS_KEY), critical })) setOpen(true);
       })
       .catch((e) => { if (!cancelled) console.warn("Güncelleme denetimi başarısız:", e?.message || e); });
 
@@ -72,12 +63,6 @@ export function useUpdater() {
   }, [source]);
 
   const update = useCallback(async () => {
-    /* Web: yeni bundle zaten sunucudan geliyor — sürümü görüldü işaretle, yenile. */
-    if (source !== "tauri") {
-      writeLS(SEEN_VER_KEY, APP_VERSION);
-      window.location.reload();
-      return;
-    }
     const u = tauriUpd.current;
     if (!u) return;
     setPhase("downloading"); setPct(0);
@@ -104,34 +89,27 @@ export function useUpdater() {
      idle iken sürümü dismissed işaretle → aynı sürüm tekrar otomatik açılmaz.
      downloading iken kapat ama indirme arka planda sürer. */
   const later = useCallback(() => {
-    if (phase !== "downloading") {
-      if (source === "web") writeLS(SEEN_VER_KEY, APP_VERSION);
-      else writeLS(DISMISS_KEY, meta.newVersion || "");
-    }
+    if (phase !== "downloading") writeLS(DISMISS_KEY, meta.newVersion || "");
     setOpen(false);
-  }, [phase, source, meta.newVersion]);
+  }, [phase, meta.newVersion]);
 
   /* ✕ / scrim / Esc: yalnız kapat (dismissed işaretlemez; sonraki oturumda döner). */
   const close = useCallback(() => { if (!forced) setOpen(false); }, [forced]);
 
   const toggleAuto = useCallback(() => setAutoRestart((v) => !v), []);
 
-  /* Manuel "Güncellemeleri denetle": dismissed'a bakmadan aç. */
+  /* Manuel "Güncellemeleri denetle": dismissed'a bakmadan aç. Web'de no-op —
+     tarayıcıda kurulacak güncelleme yok (bkz. updateGate.js). */
   const openManual = useCallback(() => {
-    if (isTauri) {
-      import("@tauri-apps/plugin-updater").then(({ check }) => check()).then((u) => {
-        if (!u) return;
-        tauriUpd.current = u;
-        const ver = u.version ? `v${String(u.version).replace(/^v/, "")}` : "";
-        setSource("tauri"); setForced(!!(u.body && /\bcritical\b/i.test(u.body)));
-        setMeta({ oldVersion: APP_VERSION, newVersion: ver, size: "" });
-        setPhase("idle"); setPct(0); setOpen(true);
-      }).catch(() => {});
-    } else {
-      setSource("web");
-      setMeta({ oldVersion: readLS(SEEN_VER_KEY) || "", newVersion: APP_VERSION, size: "" });
-      setPhase("idle"); setOpen(true);
-    }
+    if (!isTauri) return;
+    import("@tauri-apps/plugin-updater").then(({ check }) => check()).then((u) => {
+      if (!u) return;
+      tauriUpd.current = u;
+      const ver = u.version ? `v${String(u.version).replace(/^v/, "")}` : "";
+      setSource("tauri"); setForced(!!(u.body && /\bcritical\b/i.test(u.body)));
+      setMeta({ oldVersion: APP_VERSION, newVersion: ver, size: "" });
+      setPhase("idle"); setPct(0); setOpen(true);
+    }).catch(() => {});
   }, []);
 
   return {

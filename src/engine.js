@@ -79,6 +79,14 @@ export const fmtDur = (sec) => {
 };
 /* Gap/aralık: fmtDur + "+" öneki (geçersizde "—"). */
 export const fmtGap = (sec) => (sec > 0 ? `+${fmtDur(sec)}` : "—");
+/* Virtual Energy % → tek ondalık metin ("84.5"; eksik/geçersizde null).
+   v2.5.4: arayüz değeri Math.round ile TAM SAYIYA yuvarlıyordu (84.5 → "%84"),
+   oysa köprü zaten 1 ondalık gönderiyor (lmu_api.py round(v, 1)) — yarım puanlık
+   bilgi ekranda kayboluyor, pilotun oyun içi Fuel ekranıyla (83.89%) yaptığı elle
+   yakıt hesabı kayıyordu. Eksik değer "0" DEĞİL null döner: çağıran "—" basar
+   (§1 — Number(null) === 0 tuzağı; karşılaştırma tepsisi eskiden "%0" uyduruyordu).
+   Ondalık ayırıcı nokta: oyunun kendi ekranı ve tablodaki diğer sayılar gibi. */
+export const fmtVE = (v) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(1) : null);
 
 /* ---------- varsayılan durum (Excel'deki mevcut değerler) ---------- */
 export const DEFAULT_STATE = {

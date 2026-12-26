@@ -1,5 +1,46 @@
 # Changelog
 
+## v2.5.4 — 2026-12-26
+
+Hotfix sürümü — Virtual Energy gösterim hassasiyeti ve tarayıcıda gereksiz
+güncelleme penceresi. Yalnız web arayüzü değişti;
+`bridge/` dokunulmadı → **oyun PC'sine ek yük yok (§0)**: yeni REST/ağ isteği,
+thread veya yayın hızı değişikliği yok, Firebase karesi aynı (köprü VE'yi zaten
+`round(v, 1)` ile gönderiyordu).
+
+### VE tek ondalık
+
+Üç yer değeri `Math.round` ile tam sayıya yuvarlıyordu: canlı tablo Enerji sütunu
+(`LiveTab.jsx`), karşılaştırma tepsisi ve üst bar Enerji kutusu (`App.jsx`). Oyunda
+%84.5 → ekranda "%84"; pilotun oyun içi Fuel ekranıyla (83.89%) yaptığı elle yakıt
+hesabı kayıyordu. Yeni saf fonksiyon `engine.fmtVE` → `"84.5"`, eksikte `null`.
+
+### Eksik VE uydurulmuyor (§1)
+
+- Karşılaştırma tepsisi `virtualEnergy || 0` ile REST kapalıyken **"%0"** ve sahte
+  bir fark basıyordu → artık "—"; fark yalnız iki okuma da varsa.
+- Üst bar `feed` VE'yi garanti etmiyor: `Math.round(undefined)` → **"NaN%"**, çubuk
+  genişliği geçersiz sayılıp **tam dolu** çiziliyordu → "—" ve boş çubuk.
+
+Test: `engine.test.js` — `fmtVE` (ondalık, 0 geçerli okuma, null/NaN/string → null).
+
+### Tarayıcıda güncelleme penceresi açılmıyor
+
+`useUpdater`'ın web dalı "sunucuda yeni sürüm var mı" diye değil, "bu sürümü bu
+tarayıcıda ilk kez mi görüyorum" (`APP_VERSION ≠ localStorage[rm_seen_version]`)
+diye bakıyordu. Service worker gezinmeyi ağdan, HTTP önbelleğini atlayarak getirdiği
+için (`sw.js` `cache: "reload"`) pencere açıldığında yeni bundle zaten çalışıyordu;
+"Şimdi güncelle" sayfayı aynı sürüme yeniliyordu. Gerçek güncelleme yalnız masaüstünde
+(Tauri updater) var.
+
+Yeni saf modül `updateGate.shouldAutoOpenUpdate` → web'de daima `false`; masaüstünde
+eski kural (yeni sürüm + "Sonra" denmemiş, ya da kritik). `useUpdater`'daki web
+dalları (otomatik açılış, `update`/`later`/`openManual` web yolları) kaldırıldı.
+Yenilikler web'de "ℹ Neler değişti" (`VersionModal`) ile okunmaya devam eder.
+
+Test: `updateGate.test.js` — web'de kritik dahil hiç açılmaz; masaüstü yeni sürüm,
+güncelleme yok, "Sonra" denen sürüm, sonraki sürüm, kritik.
+
 ## v2.5.3 — 2026-11-19
 
 Hotfix sürümü — lastik planı ve yakıt senaryoları. Yalnız web arayüzü değişti;
