@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  parseHMS, parseLap, fmtHMS, fmtLap, fmtGap, fmtDur, msToLocalInput,
+  parseHMS, parseLap, fmtHMS, fmtLap, fmtGap, fmtVE, fmtDur, msToLocalInput,
   DEFAULT_STATE, WEATHER, wxLog, wxAtRel, WX, effLapSec, effCons, tyState,
   computePlan, migrate, lastStintFuel, wetnessLevel, rainLevel, rubberPct,
   isRacePast, raceEndsBy,
@@ -64,6 +64,16 @@ describe("zaman/tur ayrıştırma", () => {
   it("fmtLap: negatif değer (delta) doğru gösterilir", () => {
     expect(fmtLap(-5.2)).toBe("-0:05.20");
     expect(fmtLap(-65)).toBe("-1:05.00");
+  });
+  it("fmtVE: tek ondalık; eksik değer 0 değil null (uydurma yok)", () => {
+    expect(fmtVE(84.5)).toBe("84.5");
+    expect(fmtVE(84)).toBe("84.0");
+    expect(fmtVE(83.89)).toBe("83.9");
+    expect(fmtVE(0)).toBe("0.0");          // gerçekten boş depo — geçerli okuma
+    expect(fmtVE(null)).toBeNull();        // REST kapalı → "%0" uydurulmasın
+    expect(fmtVE(undefined)).toBeNull();
+    expect(fmtVE(NaN)).toBeNull();
+    expect(fmtVE("84.5")).toBeNull();
   });
   it("fmtGap: 60 sn altı ondalık, üstü m:ss.s", () => {
     expect(fmtGap(12.34)).toBe("+12.3");

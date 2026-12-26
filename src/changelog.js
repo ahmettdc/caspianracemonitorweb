@@ -5,6 +5,18 @@
    ============================================================ */
 export const CHANGELOG = [
   {
+    v: "v2.5.4",
+    date: "2026-12-26",
+    tr: [
+      "⚡ VIRTUAL ENERGY ARTIK TEK ONDALIKLI. Canlı timing'deki Enerji sütunu, karşılaştırma tepsisi ve üst bardaki Enerji kutusu değeri tam sayıya yuvarlıyordu: oyunda %84.5 olan enerji \"%84\" görünüyor, oyun içi Fuel ekranıyla yapılan yakıt hesabı kayıyordu. Köprü değeri zaten tek ondalıkla gönderiyordu, artık ekranda da öyle (%84.5). Köprü değişmedi, sürüş PC'sinde güncelleme gerekmez.",
+      "🚫 ENERJİ OKUNAMAYINCA SAHTE DEĞER GÖSTERİLMİYOR. LMU REST kapalıyken karşılaştırma tepsisi \"%0\" ve buna göre bir fark yazıyordu, üst bar ise \"NaN%\" ile tam dolu bir çubuk çiziyordu. Artık üçünde de \"—\" görünüyor ve fark yalnız iki araçta da okuma varsa gösteriliyor.",
+    ],
+    en: [
+      "⚡ VIRTUAL ENERGY NOW SHOWS ONE DECIMAL. The Energy column in live timing, the compare tray and the Energy box in the top bar rounded the value to a whole number: energy at 84.5% in the game read \"%84\", throwing off fuel maths done against the in-game Fuel screen. The bridge already sent one decimal; the screen now shows it too (%84.5). The bridge is unchanged, so the driving PC needs no update.",
+      "🚫 NO FAKE VALUE WHEN ENERGY CAN'T BE READ. With LMU REST off, the compare tray showed \"%0\" and a difference based on it, and the top bar showed \"NaN%\" with a full bar. All three now show \"—\", and the difference only appears when both cars have a reading.",
+    ],
+  },
+  {
     v: "v2.5.3",
     date: "2026-11-19",
     tr: [

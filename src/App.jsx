@@ -33,7 +33,7 @@ import { duckSetupToSvm, textToB64 } from "./setupParse";
 import { signInGoogle, signOut, authReady } from "./auth";
 import { confirmDialog, alertDialog } from "./confirm";
 import {
-  parseHMS, fmtHMS, fmtLap, parseLap, msToLocalInput, isRacePast,
+  parseHMS, fmtHMS, fmtLap, fmtVE, parseLap, msToLocalInput, isRacePast,
   DEFAULT_STATE, EMPTY_PIT, TYRE_2_SEC, TYRE_4_SEC,
   WEATHER, wxLog, wxAtRel, effCons, tyState,
   computePlan, migrate, lastStintFuel,
@@ -3466,9 +3466,12 @@ ${bottomBar}
             </span>
             <span style={{ fontFamily: "var(--rc-font-display)", fontWeight: 700, fontVariantNumeric: "tabular-nums",
               lineHeight: .95, fontSize: "clamp(26px,2.6vw,36px)", color: feed ? "var(--rc-ok)" : "var(--rc-border-strong)" }}>
-              {feed ? `${Math.round(live.own.virtualEnergy)}%` : "—"}</span>
+              {/* feed VE'yi GARANTİ ETMEZ (REST kapalıysa yok) → eskiden "NaN%" */}
+              {feed && fmtVE(live.own.virtualEnergy) != null ? `${fmtVE(live.own.virtualEnergy)}%` : "—"}</span>
             <div style={{ height: 3, borderRadius: 2, background: "var(--rc-line-soft)", overflow: "hidden" }}>
-              <i style={{ display: "block", height: "100%", width: feed ? `${Math.max(0, Math.min(100, live.own.virtualEnergy))}%` : "100%",
+              {/* VE yoksa genişlik "NaN%" geçersiz sayılıp çubuk TAM DOLU yeşil çiziliyordu
+                  (sahte %100) → 0 */}
+              <i style={{ display: "block", height: "100%", width: feed ? `${fmtVE(live.own.virtualEnergy) != null ? Math.max(0, Math.min(100, live.own.virtualEnergy)) : 0}%` : "100%",
                 background: feed ? "var(--rc-ok)" : "repeating-linear-gradient(90deg,#4A2F38 0 6px,transparent 6px 12px)" }} /></div>
             <span style={feed ? { display: "none" } : { fontSize: 11, color: "var(--rc-warn)" }}>{t("son değer yok")}</span>
           </div>

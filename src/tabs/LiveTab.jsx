@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { fmtLap, fmtHMS, fmtGap, WEATHER, wetnessLevel, rainLevel, rubberPct } from "../engine";
+import { fmtLap, fmtHMS, fmtGap, fmtVE, WEATHER, wetnessLevel, rainLevel, rubberPct } from "../engine";
 import { WetIcon } from "../WetIcon";
 import { GripIcon, gripColor } from "../GripIcon";
 import { TrackTempIcon } from "../TrackTempIcon";
@@ -1067,7 +1067,7 @@ export default function LiveTab({ t, live: liveProp, canEdit,
                         {c.topSpeed > 0 ? Math.round(c.topSpeed) : "—"}</td>
                       {/* Enerji (VE): çubuksuz, renkli % (fişteki yeni tasarım) */}
                       <td style={{ textAlign: "right" }}>
-                        <b style={{ color: veColor(c.virtualEnergy), fontSize: 12.5, fontFamily: "var(--rc-font-display)" }}>{c.virtualEnergy != null ? `%${Math.round(c.virtualEnergy)}` : "—"}</b></td>
+                        <b style={{ color: veColor(c.virtualEnergy), fontSize: 12.5, fontFamily: "var(--rc-font-display)" }}>{fmtVE(c.virtualEnergy) != null ? `%${fmtVE(c.virtualEnergy)}` : "—"}</b></td>
                       <td style={{ color: "var(--dim)", fontSize: 12 }}
                         title={t("Tur başına VE tüketimi")}>
                         {c.vePerLap != null ? `${c.vePerLap.toFixed(1)}%` : "—"}</td>
@@ -1216,7 +1216,13 @@ export default function LiveTab({ t, live: liveProp, canEdit,
           { label: "S1", mine: fs(sN(meRow.lastSectors, 0)), theirs: fs(sN(cmpFresh.lastSectors, 0)), d: (sN(meRow.lastSectors, 0) || 0) - (sN(cmpFresh.lastSectors, 0) || 0) },
           { label: "S2", mine: fs(sN(meRow.lastSectors, 1)), theirs: fs(sN(cmpFresh.lastSectors, 1)), d: (sN(meRow.lastSectors, 1) || 0) - (sN(cmpFresh.lastSectors, 1) || 0) },
           { label: "S3", mine: fs(sN(meRow.lastSectors, 2)), theirs: fs(sN(cmpFresh.lastSectors, 2)), d: (sN(meRow.lastSectors, 2) || 0) - (sN(cmpFresh.lastSectors, 2) || 0) },
-          { label: t("Enerji"), mine: `%${Math.round(meRow.virtualEnergy || 0)}`, theirs: `%${Math.round(cmpFresh.virtualEnergy || 0)}`, d: (cmpFresh.virtualEnergy || 0) - (meRow.virtualEnergy || 0) },
+          /* VE eksikse (REST kapalı) "—"; fark yalnız İKİ okuma da varsa — eskiden
+             `|| 0` ile "%0" ve sahte bir fark uyduruluyordu (§1). */
+          { label: t("Enerji"),
+            mine: fmtVE(meRow.virtualEnergy) != null ? `%${fmtVE(meRow.virtualEnergy)}` : "—",
+            theirs: fmtVE(cmpFresh.virtualEnergy) != null ? `%${fmtVE(cmpFresh.virtualEnergy)}` : "—",
+            d: fmtVE(meRow.virtualEnergy) != null && fmtVE(cmpFresh.virtualEnergy) != null
+              ? cmpFresh.virtualEnergy - meRow.virtualEnergy : null },
         ];
         const myName = `${meRow.number != null ? `#${meRow.number} ` : ""}${meRow.driver || t("Kendi Araç")}`;
         const theirName = `${cmpFresh.number != null ? `#${cmpFresh.number} ` : ""}${cmpFresh.driver || "—"}`;
@@ -1237,7 +1243,7 @@ export default function LiveTab({ t, live: liveProp, canEdit,
                   <div style={{ color: "var(--rc-text-3)", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".1em" }}>{r.label}</div>
                   <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 5 }}>
                     <b style={{ fontFamily: "var(--rc-font-display)", fontSize: 16 }}>{r.mine}</b>
-                    <span style={{ fontFamily: "var(--rc-font-display)", fontSize: 12, color: r.d < 0 ? "var(--rc-ok)" : r.d > 0 ? "var(--rc-danger)" : "var(--rc-text-3)" }}>{`${r.d > 0 ? "+" : ""}${r.d.toFixed(2)}`}</span>
+                    {r.d != null && <span style={{ fontFamily: "var(--rc-font-display)", fontSize: 12, color: r.d < 0 ? "var(--rc-ok)" : r.d > 0 ? "var(--rc-danger)" : "var(--rc-text-3)" }}>{`${r.d > 0 ? "+" : ""}${r.d.toFixed(2)}`}</span>}
                   </div>
                   <div style={{ fontSize: 11, color: "var(--rc-info)", fontFamily: "var(--rc-font-display)", marginTop: 3, opacity: .85 }}>{r.theirs}</div>
                 </div>
